@@ -492,12 +492,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 const li = document.createElement('li');
                 li.className = 'news-item';
                 const link = story.url ? story.url : `https://news.ycombinator.com/item?id=${story.id}`;
-                li.innerHTML = `
-                    <a href="${link}" target="_blank" rel="noopener noreferrer" class="news-title">${story.title}</a>
-                    <div class="news-meta">
-                        ${story.score} points by ${story.by} | ${new Date(story.time * 1000).toLocaleDateString()}
-                    </div>
-                `;
+                const a = document.createElement('a');
+                a.href = link;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.className = 'news-title';
+                a.textContent = story.title || '';
+                const meta = document.createElement('div');
+                meta.className = 'news-meta';
+                meta.textContent = `${story.score} points by ${story.by} | ${new Date(story.time * 1000).toLocaleDateString()}`;
+                li.appendChild(a);
+                li.appendChild(meta);
                 if (newsList) newsList.appendChild(li);
             });
 
