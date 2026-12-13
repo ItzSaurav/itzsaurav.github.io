@@ -1,10 +1,3 @@
 User-agent: *
 Allow: /
 Sitemap: https://itzsaurav.github.io/sitemap.xml
-
-# Disallow admin, analytics, and private directories
-Disallow: /admin/
-Disallow: /private/
-Disallow: /temp/
-Disallow: /analytics.html
-Disallow: /analytics/ 
