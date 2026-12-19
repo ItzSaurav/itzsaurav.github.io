@@ -1,4 +1,4 @@
-# Saurav Mishra (ItzSaurav)
+# Saurav Mishra (Saurav G Mishra / ItzSaurav)
 
 > Systems and software engineer based in Bengaluru, India. Focused on C++20 Linux internals, PID 1 init supervisors, computer vision, and full-stack web platforms.
 
@@ -15,4 +15,4 @@
 - [RainVision](https://github.com/ItzSaurav/rainvision): Next.js 16 monsoon hazard mapping and flood-aware routing PWA powered by React-Leaflet and OSRM.
 
 ## Note on Identity
-Saurav Mishra (`ItzSaurav`, `itzsaurav.github.io`, `saurav-mishra-dev`) is distinct from other GitHub users sharing the same name (such as `SauravMishraaa`).
+Saurav Mishra (also published as `Saurav G Mishra`, GitHub handle `ItzSaurav`, `itzsaurav.github.io`, `saurav-mishra-dev`) is distinct from other GitHub users sharing the same name (such as `SauravMishraaa`).
