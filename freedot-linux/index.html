@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreeDot Linux | Minimal Linux &amp; C++20 PID 1 Init System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../style.css">
+    <meta name="description" content="FreeDot Linux is a reproducible, minimal Linux system with a custom C++20 PID 1 init supervisor, DAG dependency ordering, SIGCHLD zombie reaping, UNIX domain socket IPC (freedotctl), ioctl network bring-up, and a 3.9 MB initramfs booted in QEMU/KVM.">
+    <meta name="author" content="Saurav Mishra">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://itzsaurav.github.io/freedot-linux/">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <!-- OpenGraph Meta Tags -->
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://itzsaurav.github.io/freedot-linux/">
+    <meta property="og:title" content="FreeDot Linux | Minimal Linux &amp; C++20 PID 1 Init System">
+    <meta property="og:description" content="Architecture, source walkthrough, and boot showcase for FreeDot Linux: a 670-LOC C++20 PID 1 supervisor, 3.9 MB initramfs, UNIX socket IPC, and QEMU/KVM runner.">
+    <meta property="og:site_name" content="Saurav Mishra">
+    <meta property="og:image" content="https://itzsaurav.github.io/freedot-linux/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="FreeDot Linux boot pipeline: bzImage and cpio initramfs, C++20 PID 1 init, DAG and AF_UNIX IPC, BusyBox and freedotctl">
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="FreeDot Linux | Minimal Linux &amp; C++20 PID 1 Init System">
+    <meta name="twitter:description" content="Minimal Linux system built with a custom C++20 PID 1 init supervisor, DAG service ordering, ioctl networking, and a 3.9 MB initramfs running in QEMU/KVM.">
+    <meta name="twitter:image" content="https://itzsaurav.github.io/freedot-linux/og-image.png">
+    <meta name="twitter:image:alt" content="FreeDot Linux architecture overview card">
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Saurav Mishra",
+              "item": "https://itzsaurav.github.io/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "FreeDot Linux",
+              "item": "https://itzsaurav.github.io/freedot-linux/"
+            }
+          ]
+        },
+        {
+          "@type": "TechArticle",
+          "@id": "https://itzsaurav.github.io/freedot-linux/#article",
+          "headline": "FreeDot Linux: Building a Minimal Linux System and C++20 PID 1 Init Supervisor",
+          "description": "Technical architecture, POSIX syscall walkthrough, build steps, and QEMU/KVM runtime screenshots for FreeDot Linux.",
+          "url": "https://itzsaurav.github.io/freedot-linux/",
+          "image": "https://itzsaurav.github.io/freedot-linux/og-image.png",
+          "datePublished": "2026-10-05",
+          "dateModified": "2026-12-19",
+          "author": {
+            "@type": "Person",
+            "name": "Saurav Mishra",
+            "alternateName": "ItzSaurav",
+            "url": "https://itzsaurav.github.io/",
+            "sameAs": [
+              "https://github.com/ItzSaurav",
+              "https://www.linkedin.com/in/saurav-mishra-dev/"
+            ]
+          },
+          "publisher": {
+            "@type": "Person",
+            "name": "Saurav Mishra",
+            "url": "https://itzsaurav.github.io/"
+          },
+          "mainEntityOfPage": "https://itzsaurav.github.io/freedot-linux/"
+        },
+        {
+          "@type": "SoftwareSourceCode",
+          "@id": "https://itzsaurav.github.io/freedot-linux/#software",
+          "name": "FreeDot Linux",
+          "description": "A reproducible, minimal Linux system built with a custom C++20 PID 1 init supervisor, topological dependency resolution, UNIX domain socket IPC (freedotctl), ioctl networking, and a 3.9 MB initramfs booted via QEMU/KVM.",
+          "url": "https://itzsaurav.github.io/freedot-linux/",
+          "codeRepository": "https://github.com/ItzSaurav/freedot-linux",
+          "programmingLanguage": "C++20",
+          "runtimePlatform": "Linux x86_64",
+          "license": "https://opensource.org/licenses/MIT",
+          "keywords": "Linux PID 1, C++20 init system, minimal Linux distribution, initramfs, BusyBox, QEMU KVM, UNIX domain socket IPC, DAG topological sort",
+          "author": {
+            "@type": "Person",
+            "name": "Saurav Mishra",
+            "url": "https://itzsaurav.github.io/"
+          }
+        }
+      ]
+    }
+    </script>
+    <style>
+        .doc-page {
+            max-width: 1020px;
+            margin: 0 auto;
+            padding: 112px 24px 80px;
+        }
+        .breadcrumbs {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.75rem;
+        }
+        .breadcrumbs a:hover { color: var(--text-main); }
+        .doc-hero h1 {
+            font-size: clamp(2.3rem, 5vw, 3.6rem);
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.08;
+            margin-bottom: 1rem;
+        }
+        .doc-lead {
+            font-size: 1.12rem;
+            color: var(--text-muted);
+            max-width: 760px;
+            line-height: 1.7;
+            margin-bottom: 1.75rem;
+        }
+        .doc-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+            margin-bottom: 2.5rem;
+        }
+        .doc-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.7rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-main);
+        }
+        .doc-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-hover);
+        }
+        .doc-btn-primary {
+            background: var(--accent);
+            color: var(--accent-contrast);
+            border-color: var(--accent);
+        }
+        .doc-btn-primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+            color: var(--accent-contrast);
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 0.9rem;
+            margin-bottom: 3.5rem;
+        }
+        .metric-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1rem 1.15rem;
+        }
+        .metric-label {
+            display: block;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.35rem;
+        }
+        .metric-value {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .doc-section {
+            margin-top: 3.5rem;
+            padding-top: 2.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .doc-section h2 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+        }
+        .doc-section h3 {
+            font-size: 1.12rem;
+            font-weight: 600;
+            margin: 1.6rem 0 0.55rem;
+        }
+        .doc-section p {
+            color: var(--text-muted);
+            line-height: 1.72;
+            margin-bottom: 1rem;
+            max-width: 78ch;
+        }
+        .doc-list {
+            list-style: disc;
+            padding-left: 1.35rem;
+            color: var(--text-muted);
+            line-height: 1.72;
+            margin-bottom: 1rem;
+        }
+        .doc-list li { margin-bottom: 0.45rem; }
+        .doc-code {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1rem 1.2rem;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.87rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            margin: 0.9rem 0 1.4rem;
+        }
+        .doc-table-wrap {
+            overflow-x: auto;
+            margin: 1rem 0 1.4rem;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+        }
+        .doc-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            font-size: 0.9rem;
+        }
+        .doc-table th,
+        .doc-table td {
+            text-align: left;
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+        .doc-table tr:last-child td { border-bottom: none; }
+        .doc-table th {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+        .doc-table td { color: var(--text-muted); }
+        .doc-table td:first-child { color: var(--text-main); white-space: nowrap; }
+        .diagram-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            overflow-x: auto;
+            margin: 1.25rem 0;
+        }
+        .screenshot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.25rem;
+            margin-top: 1.25rem;
+        }
+        .screenshot-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 0;
+        }
+        .screenshot-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .screenshot-card figcaption {
+            padding: 0.85rem 1rem;
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+        .callout-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-left: 3px solid var(--status-dot);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1.25rem 0;
+            color: var(--text-muted);
+            font-size: 0.94rem;
+        }
+        .faq-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.1rem 1.25rem;
+            margin-bottom: 0.85rem;
+        }
+        .faq-item h3 {
+            margin: 0 0 0.45rem;
+            font-size: 1rem;
+            color: var(--text-main);
+        }
+        .faq-item p {
+            margin: 0;
+            font-size: 0.93rem;
+        }
+        @media (max-width: 768px) {
+            .doc-page { padding: 96px 16px 64px; }
+            .doc-table td:first-child { white-space: normal; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar minimal">
+        <a href="../" class="logo">Saurav.</a>
+        <ul class="nav-links">
+            <li><a href="../">Portfolio</a></li>
+            <li><a href="#architecture">Architecture</a></li>
+            <li><a href="#screenshots">Screenshots</a></li>
+            <li><a href="#quickstart">Quick Start</a></li>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="https://github.com/ItzSaurav/freedot-linux" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="checkbox" aria-label="Toggle dark and light theme">
+                <input type="checkbox" id="checkbox" aria-label="Toggle dark and light theme" />
+                <div class="slider round">
+                    <span class="icon-sun">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                    </span>
+                    <span class="icon-moon">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    </span>
+                </div>
+            </label>
+        </div>
+    </nav>
+
+    <main class="doc-page">
+        <nav class="breadcrumbs font-mono" aria-label="Breadcrumb">
+            <a href="../">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>FreeDot Linux</span>
+        </nav>
+
+        <header class="doc-hero">
+            <div class="status-pill-wrapper" style="justify-content:flex-start; margin-bottom:1.25rem;">
+                <div class="status-pill font-mono">
+                    <span class="status-indicator" aria-hidden="true">
+                        <span class="status-indicator-ping"></span>
+                        <span class="status-indicator-dot"></span>
+                    </span>
+                    <span class="status-text">Open Source &bull; MIT License &bull; Listed in XERJ Corpus Hub</span>
+                </div>
+            </div>
+            <h1>FreeDot Linux</h1>
+            <p class="doc-lead">A reproducible, minimal Linux system and custom <strong>C++20 PID 1 init supervisor</strong> built from scratch to inspect what happens between kernel boot and an interactive shell: virtual filesystem mounts, <code>ioctl</code> network bring-up, DAG service dependency ordering, asynchronous <code>SIGCHLD</code> zombie reaping, and UNIX domain socket IPC inside a 3.9 MB <code>initramfs</code> booted with QEMU/KVM.</p>
+            <div class="doc-actions">
+                <a href="https://github.com/ItzSaurav/freedot-linux" target="_blank" rel="noopener noreferrer" class="doc-btn doc-btn-primary">View Source on GitHub &rarr;</a>
+                <a href="#quickstart" class="doc-btn">Build &amp; Boot in QEMU</a>
+                <a href="../" class="doc-btn">Author Portfolio</a>
+            </div>
+
+            <div class="metrics-grid font-mono">
+                <div class="metric-box">
+                    <span class="metric-label">Init Language</span>
+                    <span class="metric-value">C++20 (670 LOC total)</span>
+                </div>
+                <div class="metric-box">
+                    <span class="metric-label">Initramfs Size</span>
+                    <span class="metric-value">3.9 MB gzipped CPIO</span>
+                </div>
+                <div class="metric-box">
+                    <span class="metric-label">Userspace</span>
+                    <span class="metric-value">Static BusyBox + daemons</span>
+                </div>
+                <div class="metric-box">
+                    <span class="metric-label">Control IPC</span>
+                    <span class="metric-value">/run/freedot.sock + CLI</span>
+                </div>
+                <div class="metric-box">
+                    <span class="metric-label">Target Runtime</span>
+                    <span class="metric-value">x86_64 QEMU / KVM</span>
+                </div>
+            </div>
+
+            <div class="callout-box">
+                <strong>Reference Listing:</strong> FreeDot Linux is indexed in the public <a href="https://github.com/xerj-org/xerj" target="_blank" rel="noopener noreferrer" style="color:var(--text-main); text-decoration:underline;">XERJ Corpus Hub</a> as a worked reference implementation for C++20 Linux PID 1 init supervisors and minimal userspace bring-up.
+            </div>
+        </header>
+
+        <section id="architecture" class="doc-section">
+            <h2>Boot Architecture &amp; Syscall Pipeline</h2>
+            <p>Instead of delegating startup to systemd, OpenRC, or runit, FreeDot Linux compiles <code>src/init.cpp</code> (547 lines) into <code>/init</code>. After the Linux LTS kernel unpacks the 3.9 MB CPIO <code>initramfs</code> into RAM, it hands PID 1 directly to FreeDot's supervisor.</p>
+
+            <div class="diagram-card" role="img" aria-label="Diagram showing FreeDot Linux boot stages from BIOS/UEFI firmware and Linux kernel through C++20 PID 1 init, DAG dependency resolution, UNIX socket IPC, daemons, and interactive BusyBox shell.">
+                <svg viewBox="0 0 920 205" width="100%" xmlns="http://www.w3.org/2000/svg" style="min-width:680px; display:block;">
+                    <rect x="8" y="24" width="196" height="156" rx="10" fill="#18181b" stroke="#3f3f46"/>
+                    <text x="106" y="50" text-anchor="middle" fill="#10b981" font-family="ui-monospace, monospace" font-size="11">STAGE 01 // KERNEL</text>
+                    <text x="106" y="76" text-anchor="middle" fill="#fafafa" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600">Firmware &amp; bzImage</text>
+                    <text x="106" y="104" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">BIOS / UEFI -&gt; Bootloader</text>
+                    <text x="106" y="126" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">Unpack 3.9 MB cpio.gz</text>
+                    <text x="106" y="148" text-anchor="middle" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="11">execve("/init") as PID 1</text>
+
+                    <line x1="204" y1="102" x2="238" y2="102" stroke="#71717a" stroke-width="1.5"/>
+                    <polygon points="238,97 248,102 238,107" fill="#71717a"/>
+
+                    <rect x="248" y="24" width="212" height="156" rx="10" fill="#18181b" stroke="#3f3f46"/>
+                    <text x="354" y="50" text-anchor="middle" fill="#10b981" font-family="ui-monospace, monospace" font-size="11">STAGE 02 // PID 1</text>
+                    <text x="354" y="76" text-anchor="middle" fill="#fafafa" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600">src/init.cpp Setup</text>
+                    <text x="354" y="104" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">mount(/proc,/sys,/dev,/run)</text>
+                    <text x="354" y="126" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">ioctl SIOCSIFADDR/SIOCADDRT</text>
+                    <text x="354" y="148" text-anchor="middle" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="11">sigaction(SIGCHLD) + waitpid</text>
+
+                    <line x1="460" y1="102" x2="494" y2="102" stroke="#71717a" stroke-width="1.5"/>
+                    <polygon points="494,97 504,102 494,107" fill="#71717a"/>
+
+                    <rect x="504" y="24" width="196" height="156" rx="10" fill="#18181b" stroke="#3f3f46"/>
+                    <text x="602" y="50" text-anchor="middle" fill="#10b981" font-family="ui-monospace, monospace" font-size="11">STAGE 03 // GRAPH</text>
+                    <text x="602" y="76" text-anchor="middle" fill="#fafafa" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600">DAG &amp; Socket IPC</text>
+                    <text x="602" y="104" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">/etc/freedot.d/*.conf</text>
+                    <text x="602" y="126" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">resolve_dependencies()</text>
+                    <text x="602" y="148" text-anchor="middle" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="11">/run/freedot.sock (AF_UNIX)</text>
+
+                    <line x1="700" y1="102" x2="734" y2="102" stroke="#71717a" stroke-width="1.5"/>
+                    <polygon points="734,97 744,102 734,107" fill="#71717a"/>
+
+                    <rect x="744" y="24" width="168" height="156" rx="10" fill="#18181b" stroke="#3f3f46"/>
+                    <text x="828" y="50" text-anchor="middle" fill="#10b981" font-family="ui-monospace, monospace" font-size="11">STAGE 04 // USER</text>
+                    <text x="828" y="76" text-anchor="middle" fill="#fafafa" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="600">Daemons &amp; Shell</text>
+                    <text x="828" y="104" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">logger + statsd</text>
+                    <text x="828" y="126" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">/bin/sh (TIOCSCTTY)</text>
+                    <text x="828" y="148" text-anchor="middle" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="11">freedotctl client</text>
+                </svg>
+            </div>
+
+            <h3>Key Subsystems in <code>src/init.cpp</code></h3>
+            <ul class="doc-list">
+                <li><strong>Virtual Filesystem Mounting:</strong> Mounts <code>proc</code> (<code>/proc</code>), <code>sysfs</code> (<code>/sys</code>), <code>devtmpfs</code> (<code>/dev</code>), <code>devpts</code> (<code>/dev/pts</code>), and <code>tmpfs</code> (<code>/run</code>, <code>mode=0755</code>) directly with <code>mount(2)</code> before spawning userland processes.</li>
+                <li><strong>Native Kernel Networking via <code>ioctl</code>:</strong> Configures <code>lo</code> and <code>eth0</code> without calling external <code>ip</code> or <code>ifconfig</code> binaries using <code>SIOCSIFADDR</code>, <code>SIOCSIFNETMASK</code>, <code>SIOCGIFFLAGS</code>/<code>SIOCSIFFLAGS</code>, and installs the default gateway route via <code>SIOCADDRT</code>.</li>
+                <li><strong>Dependency-Aware Service Ordering:</strong> <code>load_services_from_disk()</code> parses declarative <code>.conf</code> unit files from <code>/etc/freedot.d/</code>, and <code>resolve_dependencies()</code> orders startup deterministically using topological sorting on the dependency DAG.</li>
+                <li><strong>Async-Signal-Safe Zombie Reaping:</strong> Registers a <code>SIGCHLD</code> handler via <code>sigaction(2)</code> and reaps terminated children in a non-blocking <code>waitpid(-1, &amp;status, WNOHANG)</code> loop inside <code>reap_zombies()</code>, automatically respawning daemons configured with <code>respawn=true</code>.</li>
+                <li><strong>Non-Blocking UNIX Domain Socket IPC:</strong> Opens <code>socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0)</code> bound to <code>/run/freedot.sock</code> inside <code>init_ipc_socket()</code> so <code>freedotctl</code> can inspect and manage PID 1 state without blocking the supervisor loop.</li>
+                <li><strong>Clean Shutdown &amp; Reboot:</strong> <code>perform_shutdown()</code> terminates running services, unmounts <code>/dev/pts</code>, <code>/run</code>, <code>/proc</code>, <code>/sys</code>, and <code>/dev</code>, syncs filesystems, and invokes <code>reboot(RB_POWER_OFF)</code> or <code>reboot(RB_AUTOBOOT)</code>.</li>
+            </ul>
+        </section>
+
+        <section id="components" class="doc-section">
+            <h2>Source Breakdown &amp; Service Units</h2>
+            <p>The entire userspace suite is intentionally small enough to read in one sitting (670 lines of C++20 across five files):</p>
+            <div class="doc-table-wrap">
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>File</th>
+                            <th>LOC</th>
+                            <th>Responsibility</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-mono">src/init.cpp</td>
+                            <td class="font-mono">547</td>
+                            <td>PID 1 init supervisor: mounts, <code>ioctl</code> networking, DAG sorting, signal handling, zombie reaping, IPC server, and shutdown.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">src/freedotctl.cpp</td>
+                            <td class="font-mono">64</td>
+                            <td>Lightweight CLI client speaking over <code>/run/freedot.sock</code> to query status/deps and control services.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">src/statsd.cpp</td>
+                            <td class="font-mono">29</td>
+                            <td>Background telemetry daemon logging memory, process counts, and uptime to <code>/var/log/stats.log</code>.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">src/logger.cpp</td>
+                            <td class="font-mono">19</td>
+                            <td>System logging daemon writing boot and runtime events to <code>/var/log/syslog.log</code>.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">src/init_test.cpp</td>
+                            <td class="font-mono">11</td>
+                            <td>Statically compiled unit test binary executed via <code>make test</code> and GitHub Actions CI.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Declarative Unit Config (<code>configs/statsd.conf</code>)</h3>
+            <pre class="doc-code"><code>name=statsd
+exec=/bin/statsd
+type=daemon
+respawn=true
+after=logger</code></pre>
+            <p>FreeDot ships three default units in <code>/etc/freedot.d/</code>: <code>logger.conf</code> (base daemon), <code>statsd.conf</code> (depends on <code>logger</code>), and <code>shell.conf</code> (interactive <code>/bin/sh</code> attached to <code>/dev/console</code> via <code>ioctl(fd, TIOCSCTTY, 1)</code> after <code>logger</code>).</p>
+        </section>
+
+        <section id="ipc" class="doc-section">
+            <h2>Service Control with <code>freedotctl</code></h2>
+            <div class="doc-table-wrap">
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Command</th>
+                            <th>Behavior</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-mono">freedotctl status</td>
+                            <td>Lists all registered services, their running state, and PIDs.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">freedotctl deps</td>
+                            <td>Prints the resolved topological startup order for unit configs.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">freedotctl restart &lt;name&gt;</td>
+                            <td>Stops and restarts a supervised service unit without rebooting.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">freedotctl reload</td>
+                            <td>Re-reads declarative <code>.conf</code> files from <code>/etc/freedot.d/</code>.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">freedotctl poweroff</td>
+                            <td>Stops services, unmounts virtual filesystems, syncs, and powers off.</td>
+                        </tr>
+                        <tr>
+                            <td class="font-mono">freedotctl reboot</td>
+                            <td>Stops services, unmounts virtual filesystems, syncs, and reboots.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="screenshots" class="doc-section">
+            <h2>Live QEMU/KVM Boot &amp; Build Screenshots</h2>
+            <p>Captured directly on EndeavourOS Linux running <code>make build</code>, <code>make test</code>, and KVM-accelerated <code>qemu-system-x86_64</code>.</p>
+            <div class="screenshot-grid">
+                <figure class="screenshot-card">
+                    <img src="assets/konsole_01_build_and_test.png" width="1080" height="754" loading="lazy" alt="Terminal output running make build and make test for FreeDot Linux, compiling C++20 binaries and packaging the 3.9 MB initramfs">
+                    <figcaption><strong>1. Build &amp; Unit Test:</strong> Compiling C++20 binaries, packaging the 3.9 MB <code>initramfs</code>, and executing <code>make test</code>.</figcaption>
+                </figure>
+                <figure class="screenshot-card">
+                    <img src="assets/konsole_02_kvm_boot.png" width="1080" height="754" loading="lazy" alt="Linux kernel booting FreeDot Linux inside QEMU with KVM hardware acceleration and executing the custom C++20 /init PID 1 supervisor">
+                    <figcaption><strong>2. QEMU/KVM Boot:</strong> Upstream Linux LTS kernel booting into FreeDot's custom C++20 PID 1 supervisor.</figcaption>
+                </figure>
+                <figure class="screenshot-card">
+                    <img src="assets/konsole_03_interactive_shell_ipc.png" width="1080" height="854" loading="lazy" alt="FreeDot Linux interactive BusyBox root shell running freedotctl status and querying services over /run/freedot.sock">
+                    <figcaption><strong>3. Interactive Shell &amp; IPC:</strong> Live BusyBox shell communicating with PID 1 via <code>freedotctl</code> over <code>/run/freedot.sock</code>.</figcaption>
+                </figure>
+                <figure class="screenshot-card">
+                    <img src="assets/konsole_04_source_and_configs.png" width="1080" height="754" loading="lazy" alt="Directory listing of FreeDot Linux C++20 source files and declarative service configuration files in configs/">
+                    <figcaption><strong>4. Source &amp; Unit Configs:</strong> Repository layout showing <code>src/</code> C++20 components and <code>configs/*.conf</code> service units.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section id="quickstart" class="doc-section">
+            <h2>Quick Start (Linux or WSL2)</h2>
+            <p>Prerequisites: <code>g++</code> with C++20 support, <code>cpio</code>, <code>gzip</code>, <code>qemu-system-x86_64</code>, and an x86_64 Linux kernel (auto-detected from your host by the build script).</p>
+            <pre class="doc-code"><code>git clone https://github.com/ItzSaurav/freedot-linux.git
+cd freedot-linux
+make check-deps
+make build
+make test
+make run</code></pre>
+            <p>Once booted into the <code>freedot:/#</code> prompt, run <code>freedotctl status</code> or <code>freedotctl deps</code>. Power off cleanly with <code>freedotctl poweroff</code> (or exit QEMU with <code>Ctrl + A</code>, then <code>X</code>).</p>
+        </section>
+
+        <section id="faq" class="doc-section">
+            <h2>Frequently Asked Questions</h2>
+            <div class="faq-item">
+                <h3>Why write a custom PID 1 init system in C++20?</h3>
+                <p>Writing PID 1 from scratch strips away distribution magic and exposes the exact POSIX contract between the Linux kernel and userspace: mounting virtual filesystems, reaping zombie processes via <code>SIGCHLD</code>, ordering services with a DAG, setting up network interfaces via <code>ioctl</code>, and executing a safe shutdown sequence.</p>
+            </div>
+            <div class="faq-item">
+                <h3>Is FreeDot Linux meant to replace systemd, Ubuntu, or Arch?</h3>
+                <p>No. It is an educational, reproducible minimal Linux system built for systems programming exploration and testing inside QEMU/KVM. Compared to full init suites like systemd, it omits cgroups v2, udev device managers, and socket activation so the full PID 1 lifecycle fits in ~550 lines of readable C++20.</p>
+            </div>
+            <div class="faq-item">
+                <h3>How does service IPC work without D-Bus?</h3>
+                <p>PID 1 binds a non-blocking <code>AF_UNIX</code> stream socket at <code>/run/freedot.sock</code>. The <code>freedotctl</code> CLI connects directly to send plain-text control commands (<code>status</code>, <code>deps</code>, <code>restart</code>, <code>reload</code>, <code>poweroff</code>, <code>reboot</code>) with zero external IPC dependencies.</p>
+            </div>
+            <div class="faq-item">
+                <h3>Can I run FreeDot Linux without KVM?</h3>
+                <p>Yes. <code>scripts/run_qemu.sh</code> automatically enables KVM when <code>/dev/kvm</code> is writable and falls back to QEMU TCG software emulation otherwise.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="minimal-footer">
+        <div class="footer-links font-mono">
+            <a href="../">Portfolio</a>
+            <span class="footer-dot" aria-hidden="true">&bull;</span>
+            <a href="https://github.com/ItzSaurav/freedot-linux" target="_blank" rel="noopener noreferrer">FreeDot GitHub</a>
+            <span class="footer-dot" aria-hidden="true">&bull;</span>
+            <a href="https://github.com/ItzSaurav" target="_blank" rel="noopener noreferrer">ItzSaurav</a>
+            <span class="footer-dot" aria-hidden="true">&bull;</span>
+            <a href="https://linkedin.com/in/saurav-mishra-dev" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        </div>
+        <p class="font-mono">&copy; 2026 Saurav Mishra &bull; Systems &amp; Software Engineer &bull; Bangalore, IN</p>
+    </footer>
+
+    <script>
+        (function () {
+            const toggle = document.getElementById('checkbox');
+            const root = document.documentElement;
+            const saved = localStorage.getItem('theme');
+            const initial = saved === 'light' ? 'light' : 'dark';
+            root.setAttribute('data-theme', initial);
+            if (toggle) {
+                toggle.checked = initial === 'light';
+                toggle.addEventListener('change', function () {
+                    const next = toggle.checked ? 'light' : 'dark';
+                    root.setAttribute('data-theme', next);
+                    localStorage.setItem('theme', next);
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

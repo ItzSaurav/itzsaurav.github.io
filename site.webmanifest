@@ -1,0 +1,21 @@
+{
+  "name": "Saurav Mishra | Systems & Software Engineer",
+  "short_name": "Saurav Mishra",
+  "description": "Portfolio and FreeDot Linux documentation by Saurav Mishra (ItzSaurav), systems and software engineer in Bangalore.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

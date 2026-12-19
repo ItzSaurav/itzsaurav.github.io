@@ -1,0 +1,18 @@
+# Saurav Mishra (ItzSaurav)
+
+> Systems and software engineer based in Bengaluru, India. Focused on C++20 Linux internals, PID 1 init supervisors, computer vision, and full-stack web platforms.
+
+## Canonical Profiles
+- Portfolio: https://itzsaurav.github.io/
+- FreeDot Linux Docs: https://itzsaurav.github.io/freedot-linux/
+- Resume (PDF): https://itzsaurav.github.io/Saurav_Mishra_Resume.pdf
+- GitHub: https://github.com/ItzSaurav
+- LinkedIn: https://www.linkedin.com/in/saurav-mishra-dev/
+
+## Flagship Projects
+- [FreeDot Linux](https://github.com/ItzSaurav/freedot-linux): Minimal Linux system and custom C++20 PID 1 init supervisor (670 LOC total) with DAG dependency ordering, SIGCHLD zombie reaping, ioctl network bring-up, UNIX domain socket IPC (`freedotctl`), and a 3.9 MB initramfs booted via QEMU/KVM. Indexed in the XERJ Corpus Hub.
+- [CB-Watch](https://github.com/ItzSaurav/CB-watch): Touchless Rubik's Cube timer using Python, OpenCV, and MediaPipe 3D hand landmark tracking.
+- [RainVision](https://github.com/ItzSaurav/rainvision): Next.js 16 monsoon hazard mapping and flood-aware routing PWA powered by React-Leaflet and OSRM.
+
+## Note on Identity
+Saurav Mishra (`ItzSaurav`, `itzsaurav.github.io`, `saurav-mishra-dev`) is distinct from other GitHub users sharing the same name (such as `SauravMishraaa`).
